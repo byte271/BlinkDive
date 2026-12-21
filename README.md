@@ -86,7 +86,7 @@ curl -fsSL https://raw.githubusercontent.com/byte271/BlinkDive/main/install.sh |
 | Open Settings | <kbd>⌘</kbd> <kbd>,</kbd> | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
 | Stop immediately | <kbd>Esc</kbd> twice | <kbd>Esc</kbd> twice |
 
-Ordinary commands run as soon as they are understood. Send, Delete, and Pay still wait for review. Turn on **Confirm before running** in **Settings…** to review every action. **Guide mode** keeps every action as a preview.
+Ordinary commands run as soon as they are understood. Send, Delete, and Pay still wait for review, including when those words appear in a longer click request. Opening an app or address runs directly. Turn on **Confirm before running** in **Settings…** to review clicks, typing, and scrolling. **Guide mode** keeps every action as a preview. **Slow pointer** walks the cursor to each click.
 
 ## Commands
 

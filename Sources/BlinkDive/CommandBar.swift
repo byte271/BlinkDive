@@ -682,21 +682,21 @@ struct CommandBar: View {
         switch appLanguage.resolved {
         case .zhHant:
             return [
-                "向 BlinkDive 提問或輸入指令…",
+                "控制電腦",
                 "試試：打開系統設定",
                 "試試：打開 Chrome",
                 "試試：向下捲動"
             ]
         case .zhHans:
             return [
-                "向 BlinkDive 提问或输入指令…",
+                "控制电脑",
                 "试试：打开系统设置",
                 "试试：打开 Chrome",
                 "试试：向下滚动"
             ]
         default:
             return [
-                "Ask BlinkDive or type a command…",
+                "Control computer",
                 "Try: Open Settings",
                 "Try: Open Chrome",
                 "Try: Scroll down"

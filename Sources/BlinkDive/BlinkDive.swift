@@ -242,6 +242,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         activityPanel.hasShadow = false
         activityPanel.contentView = NSHostingView(rootView: ActivityHud(session: session, stop: { [weak self] in self?.stop() }))
         session.mark = { [weak self] in self?.mark($0) }
+        session.statusDidChange = { [weak self] in
+            guard let self, let mark = self.lastMark else { return }
+            self.mark(mark)
+        }
         session.avoid = { [weak self] box in
             guard let primary = NSScreen.screens.first else { return }
             self?.moveAway(from: CGRect(x: box.minX, y: primary.frame.maxY - box.maxY,
@@ -285,7 +289,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return event
         }) { monitors.append(monitor) }
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel, .mouseMoved],
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel, .mouseMoved],
                                                             handler: { [weak self] event in
             guard let self else { return }
             let cg = event.cgEvent
@@ -302,8 +306,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 self.lastEscapeAt = now
             } else if self.session.active {
+                if event.type == .leftMouseDown || event.type == .rightMouseDown || event.type == .otherMouseDown {
+                    UserTakeover.buttonHeld = true
+                }
+                if event.type == .leftMouseUp || event.type == .rightMouseUp || event.type == .otherMouseUp {
+                    UserTakeover.buttonHeld = false
+                }
                 self.session.noteUserTakeover()
                 self.resumeWork?.cancel()
+                guard !UserTakeover.buttonHeld else { return }
                 let work = DispatchWorkItem { [weak self] in
                     self?.session.resumeAfterUserPause()
                 }
@@ -588,7 +599,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let area = activeScreen()?.visibleFrame else { return }
         let width: CGFloat = 320
         let height: CGFloat = 38
-        activityPanel.setFrame(NSRect(x: area.midX - width / 2, y: area.maxY - 18 - height, width: width, height: height), display: true)
+        activityPanel.setFrame(NSRect(x: area.maxX - width - 16, y: area.maxY - 18 - height, width: width, height: height), display: true)
         activityPanel.orderFrontRegardless()
     }
 
