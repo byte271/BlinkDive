@@ -245,7 +245,7 @@ public struct AppPreferencesStore {
     }
 
     public var confirmBeforeRunning: Bool {
-        get { !(defaults.object(forKey: Self.runDirectCommandsKey) as? Bool ?? false) }
+        get { !(defaults.object(forKey: Self.runDirectCommandsKey) as? Bool ?? true) }
         nonmutating set { defaults.set(!newValue, forKey: Self.runDirectCommandsKey) }
     }
 

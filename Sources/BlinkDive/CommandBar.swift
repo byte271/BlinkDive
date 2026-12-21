@@ -337,17 +337,19 @@ private struct WindowsMatchedVoiceHud: View {
     private var pillLabel: String {
         if session.listening {
             let acting = session.status
-            if session.busy || acting.hasPrefix("Opening") || acting.hasPrefix("Rolling")
-                || acting.hasPrefix("Undoing") {
+            if session.busy || acting == "Paused" || acting.hasPrefix("Opening") || acting.hasPrefix("Rolling")
+                || acting.hasPrefix("Undoing") || acting.hasPrefix("Clicking") || acting.hasPrefix("Typing") {
                 return acting.isEmpty ? listeningLabel : acting
             }
+            let live = !session.text.isEmpty ? session.text : session.heard
+            if !live.isEmpty { return live }
             return listeningLabel
         }
         if session.tracking && !session.status.isEmpty {
             return session.status
         }
         if isActing {
-            return Self.actingVerbs[verbIndex % Self.actingVerbs.count]
+            return session.status.isEmpty ? "Working…" : session.status
         }
         if session.proposal != nil {
             switch appLanguage.resolved {

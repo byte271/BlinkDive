@@ -13,6 +13,19 @@ public enum SynthesizedEventTag {
     public static let value: Int64 = 0x626C6E6B
 }
 
+/// Physical mouse or keyboard input pauses the current action. The action
+/// resumes after the user stops, unless Stop cancels it.
+enum UserTakeover {
+    @MainActor static var paused = false
+
+    static func waitWhilePaused() async throws {
+        while await MainActor.run(body: { paused }) {
+            try Task.checkCancellation()
+            try await Task.sleep(for: .milliseconds(40))
+        }
+    }
+}
+
 extension CGEvent {
     public func postTagged(tap: CGEventTapLocation) {
         setIntegerValueField(.eventSourceUserData, value: SynthesizedEventTag.value)
@@ -149,6 +162,7 @@ enum Desktop {
     static func perform(_ action: DiveCore.Action, in window: DiveCore.Window,
                         streamBadge: DiveCore.Window? = nil, editor: AXUIElement? = nil) async throws {
         try Task.checkCancellation()
+        try await UserTakeover.waitWhilePaused()
         try validate(window, streamBadge: streamBadge)
         try ensureAccessibility()
         switch action {
@@ -975,6 +989,7 @@ enum Desktop {
         let source = CGEventSource(stateID: .combinedSessionState)
         for character in text {
             try Task.checkCancellation()
+            try await UserTakeover.waitWhilePaused()
             try validate(window)
             guard let focused = focusedEditableControl(in: window.pid),
                   CFEqual(focused, initial), elementVisible(focused, in: window)

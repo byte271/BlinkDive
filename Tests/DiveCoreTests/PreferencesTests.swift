@@ -56,6 +56,8 @@ final class PreferencesTests: XCTestCase {
         let defaults = makeIsolatedDefaults()
         let store = AppPreferencesStore(defaults: defaults)
         let click = Intent.click("Settings")
+        XCTAssertTrue(store.canRunDirectly(click, complete: true, resolvedLocally: true))
+        store.confirmBeforeRunning = true
         XCTAssertFalse(store.canRunDirectly(click, complete: true, resolvedLocally: true))
         store.confirmBeforeRunning = false
         let reloaded = AppPreferencesStore(defaults: defaults)
