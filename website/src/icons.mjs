@@ -16,7 +16,7 @@ const symbols = {
   search: '<circle cx="10.5" cy="10.5" r="7.5" stroke-width="2.6"/><path stroke-width="2.6" d="m16 16 5 5"/>',
   controls: '<rect x="2.5" y="3" width="19" height="7" rx="3.5"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><rect x="2.5" y="14" width="19" height="7" rx="3.5" fill="currentColor"/><circle cx="17" cy="17.5" r="1.4" fill="#8a8592" stroke="#8a8592"/>',
   mic: '<rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/>',
-  pointer: '<path fill="#111" stroke="white" stroke-width="1.5" d="M3 1.6 20 14l-7 .7 3.6 6.3-3.9 2-3.6-6.7L3 21Z"/>',
+  pointer: '<path fill="black" stroke="white" stroke-width="1.35" d="M4 1v18.7l4.9-4.8 3.3 7.7 3.6-1.6-3.3-7.6H19Z"/>',
 }
 export function icon(name, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon ${name}">${symbols[name]}</svg>`

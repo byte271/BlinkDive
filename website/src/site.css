@@ -37,8 +37,7 @@ header {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #ffffffed;
-  backdrop-filter: blur(15px);
+  background: white;
   border-bottom: 1px solid transparent;
   transition: border-color .2s;
 }
@@ -100,7 +99,7 @@ h1 { font-size: clamp(54px, 5.75vw, 86px); letter-spacing: -.032em; line-height:
   margin-inline: .018em;
   transition: transform .4s cubic-bezier(.18,.78,.18,1.66);
 }
-.finder { filter: drop-shadow(0 1px 1px #0062df22) }
+.word-icon.finder { filter: drop-shadow(0 1px 1px #0062df22) }
 .speech {
   position: relative;
   border-radius: 25%;
@@ -111,7 +110,7 @@ h1 { font-size: clamp(54px, 5.75vw, 86px); letter-spacing: -.032em; line-height:
 .wave { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0 }
 .wave i { height: var(--h); flex: 1; border-radius: 1em; background: currentColor; transform-origin: center }
 .speech .wave { position: absolute; left: 12.5%; top: 19%; width: 75%; height: 62%; gap: .038em }
-.finder:hover { transform: rotate(-8deg) scale(1.08) }
+.word-icon.finder:hover { transform: rotate(-8deg) scale(1.08) }
 .speech:hover { transform: rotate(7deg) scale(1.08) }
 .speech:hover i, .input-live .wave i, .voice .wave i {
   animation: pulse .85s infinite ease-in-out alternate;
