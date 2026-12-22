@@ -49,7 +49,7 @@ function dialogs() {
     </dialog>`
 }
 
-export function renderPage() {
+export function renderPage({ styles, scripts }) {
   const title = 'BlinkDive — Control your desktop with your voice'
   const intro = 'BlinkDive opens apps, clicks buttons, and types for you.'
   const offline = 'It works offline without an account.'
@@ -74,9 +74,9 @@ export function renderPage() {
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="./assets/icon.png">
   <link rel="preload" href="./assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./site.css">
-  <link rel="stylesheet" href="./desktop.css">
-  <script type="module" src="./site.js"></script>
+  <style>
+${styles}
+  </style>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -128,6 +128,7 @@ export function renderPage() {
     </nav>
   </footer>
   ${dialogs()}
+  ${scripts.map(script => `<script type="module">\n${script}\n</script>`).join('\n  ')}
 </body>
 </html>`
 }

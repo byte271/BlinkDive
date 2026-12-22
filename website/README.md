@@ -15,7 +15,7 @@ Visit `http://localhost:3000/`. Run the build again after editing the source and
 
 ## Publish
 
-Upload the **contents** of `dist/` to a static web host. Both root and subdirectory hosting work. Serve the pages over HTTP or HTTPS with JavaScript modules and WebVTT support. No application server, API keys, or redirects are required.
+Upload the **contents** of `dist/` to a static web host. For Cloudflare Pages Direct Upload, put `index.html` and `assets/` at the root of the ZIP. The build embeds the styles and scripts in the HTML. Images, video, captions and the font stay in `assets/`. Root and subdirectory hosting both work over HTTP or HTTPS.
 
 The download dialog in `src/page.mjs` pins the GitHub release version. When updating it, verify both desktop ZIP filenames, the two iPhone packages, platform requirements and signing information against the [release notes](https://github.com/byte271/BlinkDive/releases).
 

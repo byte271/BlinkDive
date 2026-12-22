@@ -103,6 +103,8 @@ reducedMotion.addEventListener('change', () => {
 })
 document.addEventListener('visibilitychange', update)
 document.addEventListener('dialogchange', update)
+// Apply reduced motion even before the browser reports the desktop's visibility.
+update()
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting
   update()

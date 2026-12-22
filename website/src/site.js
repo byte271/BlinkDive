@@ -1,5 +1,3 @@
-import './desktop.js'
-
 const header = document.querySelector('header')
 const syncHeader = () => header.classList.toggle('scrolled', window.scrollY > 3)
 syncHeader()
