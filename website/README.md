@@ -21,6 +21,7 @@ The download dialog in `src/page.mjs` pins the GitHub release version. When upda
 
 ## Assets
 
+- The sponsor and community links follow the project README. The [InstaBox](https://instabox.sh) and [LINUX DO](https://linux.do/) icons come from their respective sites and are served locally.
 - Inter is self-hosted under the [SIL Open Font License](assets/inter-LICENSE.txt).
 - The [mountains](https://images.unsplash.com/photo-1506905925346-21bda4d32df4), [hills](https://images.unsplash.com/photo-1501854140801-50d01698950b), and [ocean](https://images.unsplash.com/photo-1518837695005-2083093ee35b) photographs are from Unsplash and used under the [Unsplash License](https://unsplash.com/license).
 - The desktop and application illustrations are drawn with SVG and CSS. Platform marks identify supported products and belong to their respective owners.

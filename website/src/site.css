@@ -129,6 +129,39 @@ h1 { font-size: clamp(54px, 5.75vw, 86px); letter-spacing: -.032em; line-height:
 .runtime { color: #616161; font-size: .875em; font-variant-numeric: tabular-nums; font-weight: 460 }
 .choice kbd { font: inherit; font-weight: 585; color: var(--ink); white-space: nowrap }
 
+/* Project credits */
+.credits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 590px;
+  margin-block: clamp(62px, 8vw, 116px);
+}
+.credits a {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--gray);
+  font-size: clamp(12px, 3.4vw, 15px);
+  letter-spacing: -.012em;
+  text-align: center;
+}
+.credits a + a { border-left: 1px solid var(--line) }
+.credits strong {
+  display: flex;
+  align-items: center;
+  gap: .36em;
+  height: 1.55em;
+  color: var(--ink);
+  font-size: clamp(19px, 5.4vw, 27px);
+  font-weight: 680;
+  letter-spacing: -.046em;
+  transition: transform .2s ease;
+}
+.credits img { width: 1.26em; height: auto }
+.credits .linux-do { letter-spacing: -.025em; font-weight: 740; gap: .23em }
+.linux-do img { width: 1.48em }
+.credits a:is(:hover, :focus-visible) strong { transform: translateY(-2px) }
+
 /* Product details */
 h2 { font-size: clamp(44px,4.2vw,60px); line-height: 1.02; letter-spacing: -.03em }
 .feature, .faq {
@@ -138,7 +171,7 @@ h2 { font-size: clamp(44px,4.2vw,60px); line-height: 1.02; letter-spacing: -.03e
   gap: 9%;
   margin-top: clamp(110px,12vw,190px);
 }
-.feature { align-items: center }
+.feature { align-items: center; margin-top: 0 }
 .feature h2 { font-size: clamp(42px, 4vw, 56px) }
 .choices { margin: 40px 0 30px }
 .choice { border-bottom: 1px solid var(--line) }
@@ -317,7 +350,7 @@ dialog::backdrop { background: #14141470; backdrop-filter: blur(6px) }
   .button { min-height: 46px; font-size: 14px; padding: 0 16px; gap: 7px }
   .button .download { width: 18px }
   .button .play { width: 15px }
-  .feature, .faq { margin-top: 96px }
+  .faq { margin-top: 96px }
   h2, .feature h2 { font-size: 39px }
   .visuals { border-radius: 20px }
   .feature-button, .questions summary { font-size: 18px; padding-block: 21px }

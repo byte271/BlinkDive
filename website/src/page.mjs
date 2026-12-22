@@ -108,6 +108,18 @@ ${styles}
     </section>
 
     ${desktop()}
+
+    <section class="credits wrap" id="sponsors" aria-label="Sponsor and community">
+      <a href="https://instabox.sh" rel="sponsored">
+        Compute sponsored by
+        <strong><img src="./assets/instabox.svg" width="34" height="34" alt="">InstaBox</strong>
+      </a>
+      <a href="https://linux.do/">
+        Community on
+        <strong class="linux-do"><img src="./assets/linux-do.png" width="40" height="40" alt="">LINUX DO</strong>
+      </a>
+    </section>
+
     ${features(repo)}
     ${faq(repo)}
 
