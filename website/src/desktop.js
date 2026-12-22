@@ -2,6 +2,7 @@
 const desktop = document.querySelector('.desktop')
 const playback = desktop.querySelector('.playback')
 const phrase = desktop.querySelector('.utterance')
+const activeApp = desktop.querySelector('.active-app')
 const examples = [...document.querySelectorAll('[data-demo]')]
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -11,17 +12,32 @@ let visible = false
 let elapsed = 0
 let started
 let timer
+let progress
+let selected = false
 
 // Manual selection skips most of the listening interval.
-const listeningTime = i => i === 0 ? 4500 : 2200
+const listeningTime = () => selected ? 800 : scene === 0 ? 4500 : 2200
 const resultTime = 3800
 
+function switchScene(index, manual) {
+  progress?.cancel()
+  progress = null
+  scene = index
+  selected = manual
+  started = null
+  elapsed = paused ? listeningTime() : 0
+  desktop.classList.toggle('instant', paused)
+  display(paused)
+  update()
+}
+
 function display(result) {
-  const { demo, text } = examples[scene].dataset
+  const { demo, text, app } = examples[scene].dataset
+  activeApp.textContent = result ? app : 'Finder'
   if (phrase.textContent !== text) {
     const previous = phrase.offsetWidth
     phrase.textContent = text
-    if (!reducedMotion.matches) {
+    if (!paused && !reducedMotion.matches) {
       phrase.animate([
         { width: previous + 'px', opacity: 0 },
         { width: phrase.offsetWidth + 'px', opacity: 1 }
@@ -43,18 +59,27 @@ function update() {
   const idle = !visible || document.hidden || Boolean(document.querySelector('dialog[open]'))
   desktop.classList.toggle('idle', idle)
   desktop.classList.toggle('paused', paused)
-  playback.setAttribute('aria-label', paused ? playback.dataset.play : playback.dataset.pause)
-  if (paused || idle) return
+  playback.setAttribute('aria-label', paused ? 'Play example' : 'Pause example')
+  if (paused || idle) {
+    progress?.pause()
+    return
+  }
 
-  const runAt = listeningTime(scene)
+  const runAt = listeningTime()
   const duration = runAt + resultTime
   if (elapsed >= duration) {
-    elapsed = 0
-    scene = (scene + 1) % examples.length
-    update()
+    switchScene((scene + 1) % examples.length, false)
     return
   }
   display(elapsed >= runAt)
+  if (!reducedMotion.matches) {
+    progress ??= examples[scene].querySelector('.track span').animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration, fill: 'forwards' }
+    )
+    progress.currentTime = elapsed
+    progress.play()
+  }
   started = performance.now()
   timer = setTimeout(update, (elapsed < runAt ? runAt : duration) - elapsed)
 }
@@ -67,15 +92,12 @@ examples.forEach((button, i) => {
   button.addEventListener('click', () => {
     // A selection made near the top of the viewport still needs the whole example in view.
     desktop.scrollIntoView({ block: 'nearest' })
-    scene = i
-    started = null
-    paused = reducedMotion.matches
-    elapsed = paused ? 0 : listeningTime(scene) - 800
-    display(paused)
-    update()
+    switchScene(i, true)
   })
 })
 reducedMotion.addEventListener('change', () => {
+  progress?.cancel()
+  progress = null
   paused = reducedMotion.matches
   update()
 })

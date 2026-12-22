@@ -5,40 +5,27 @@ const syncHeader = () => header.classList.toggle('scrolled', window.scrollY > 3)
 syncHeader()
 window.addEventListener('scroll', syncHeader, { passive: true })
 
-const toggles = [...header.querySelectorAll('[aria-controls]')]
-function setMenu(toggle, open) {
-  const menu = document.getElementById(toggle.getAttribute('aria-controls'))
+const toggle = header.querySelector('.mobile-toggle')
+const menu = document.getElementById('mobile')
+function setMenu(open) {
   menu.hidden = !open
   toggle.setAttribute('aria-expanded', open)
 }
 
-for (const toggle of toggles) {
-  toggle.addEventListener('click', () => setMenu(toggle, toggle.getAttribute('aria-expanded') !== 'true'))
-}
+toggle.addEventListener('click', () => setMenu(menu.hidden))
 document.addEventListener('click', event => {
-  for (const toggle of toggles) {
-    if (!toggle.contains(event.target)) setMenu(toggle, false)
-  }
+  if (!menu.hidden && !toggle.contains(event.target)) setMenu(false)
+})
+header.addEventListener('focusout', event => {
+  if (!header.contains(event.relatedTarget)) setMenu(false)
 })
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return
-  for (const toggle of toggles) {
-    if (toggle.getAttribute('aria-expanded') === 'true') {
-      setMenu(toggle, false)
-      toggle.focus()
-    }
+  if (event.key === 'Escape' && !menu.hidden) {
+    setMenu(false)
+    toggle.focus()
   }
 })
-document.querySelectorAll('[data-lang]').forEach(link => {
-  link.addEventListener('click', () => {
-    try {
-      localStorage.setItem('blinkdive-lang', link.dataset.lang)
-    } catch {
-      if (link.dataset.lang === 'en') link.search = '?lang=en'
-    }
-    link.hash = location.hash
-  })
-})
+window.matchMedia('(max-width: 800px)').addEventListener('change', () => setMenu(false))
 
 const video = document.querySelector('video')
 document.querySelectorAll('[data-dialog]').forEach(trigger => {

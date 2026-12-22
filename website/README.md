@@ -1,6 +1,6 @@
 # BlinkDive website
 
-The site builds two static pages with no package dependencies. It uses the bird from the iPhone target, the app icon and the macOS recording from `docs/media`. The interactive desktop is a browser simulation. It makes no microphone or desktop permission requests.
+The site builds one English page with no package dependencies. It uses the bird from the iPhone target, the app icon and the macOS recording from `docs/media`. The interactive desktop is a browser simulation. It makes no microphone or desktop permission requests.
 
 ## Build and preview
 
@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-Visit `http://localhost:3000/` or `http://localhost:3000/zh.html`. Run the build again after editing the source and refresh the page. On a first visit, the home page follows the browser language. Changing languages saves a preference in local storage.
+Visit `http://localhost:3000/`. Run the build again after editing the source and refresh the page. The site always uses English, independently of browser preferences.
 
 ## Publish
 

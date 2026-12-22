@@ -94,10 +94,12 @@
   margin-left: .4cqw;
   transition: background .2s;
 }
+.playback::after { content: ""; position: absolute; inset: 0 0 0 auto; width: max(44px, 5.38cqw) }
 .playback:hover { background: #ffffff4a }
 .playback .play { display: none; width: 44%; height: auto }
-.stop { width: 37%; height: 37%; border-radius: 20%; background: #fff }
-.paused .stop { display: none }
+.pause { width: 35%; height: 39%; display: flex; justify-content: space-between }
+.pause::before, .pause::after { content: ""; width: 35%; background: white; border-radius: 2px }
+.paused .pause { display: none }
 .paused .play { display: block }
 .paused .wave i, .idle .wave i { animation-play-state: paused }
 .cursor { position: absolute; left: 66%; top: 52%; transition: left .78s cubic-bezier(.44,.02,.17,1), top .9s cubic-bezier(.4,0,.15,1) }
@@ -169,21 +171,35 @@
 .trash { background: repeating-linear-gradient(90deg,#fffc 0 4%,#ebebefa8 4% 8%); border-radius: 12% 12% 30% 30%; width: 3.4cqw; height: 4cqw; clip-path: polygon(0 0,100% 0,86% 100%,14% 100%) }
 .trash::before { content: ''; position:absolute; inset: 0 1% 75%; border: .2cqw solid #fff; background:#818996; border-radius: 100% }
 
-/* The three example commands */
-.examples { display: flex; justify-content: center; gap: 8px; margin-top: 24px }
-.examples button {
+/* Playback and command selection */
+.examples {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 50px;
-  font-size: 15px;
-  font-weight: 525;
-  padding: 12px 18px;
-  color: var(--gray);
-  transition: color .2s, background .2s;
+  justify-content: center;
+  gap: clamp(28px, 3.2vw, 50px);
+  margin: 20px auto 0;
 }
-.examples button:hover { color: var(--ink) }
-.examples button[aria-pressed="true"] { color: var(--ink); background: var(--paper) }
+.examples button {
+  position: relative;
+  padding: 13px 0;
+  line-height: 1.4;
+  font-size: 16px;
+  font-weight: 525;
+  color: var(--gray);
+  transition: color .2s;
+}
+.examples button:hover, .examples button[aria-pressed="true"] { color: var(--ink) }
+.short-name { display: none }
+.track {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity .24s;
+}
+.track span { display: block; background: var(--ink); height: 100%; transform-origin: left }
+[aria-pressed=true] .track { opacity: 1 }
+
 .window {
   position: absolute;
   left: 50%;
@@ -195,7 +211,9 @@
   border-radius: 1.4cqw;
   overflow: hidden;
 }
-.result[data-scene="calculator"] .calc-window, .result[data-scene="photo"] .photo-window {
+.result[data-scene="calculator"] .calc-window,
+.result[data-scene="photo"] .photo-window,
+.result[data-scene="note"] .note-window {
   opacity: 1;
   transform: translate(-50%,-50%);
   transition-delay: .18s;
@@ -214,6 +232,22 @@
 .keys span:nth-child(-n+3) { background: #ffffff4a }
 .keys span:nth-child(4n), .keys span:last-child { background: #ff9e0a }
 .keys span:nth-child(17) { grid-column: span 2 }
+.note-window {
+  width: 30cqw;
+  color: var(--ink);
+  font-size: 1.36cqw;
+  line-height: 1.5;
+  letter-spacing: -.024em;
+  background: white;
+}
+.note-body { margin: 3.1cqw 0 0; padding: 1.6cqw 2.4cqw 3.4cqw; border-top: 1px solid var(--line) }
+.note-body strong { font-size: 2cqw; letter-spacing: -.03em; display: block; margin-bottom: .9cqw }
+.note-body div { display: flex; align-items: center; gap: .85cqw; margin-top: .65cqw }
+.note-body div::before { content: ''; width: 1.16cqw; height: 1.16cqw; border-radius: 100%; border: .13cqw solid #9b9b9b }
+.dictated { white-space: nowrap; position: relative; border-right: .14cqw solid #ffbf16; padding-right: .16cqw }
+.result[data-scene="note"]:not(.instant) .dictated { animation: dictate 1.4s steps(15) .62s both }
+.paused.result[data-scene="note"] .dictated, .idle.result[data-scene="note"] .dictated { animation-play-state: paused }
+@keyframes dictate { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
 .photo-window { background: #f3f3f3; padding: 0 .65cqw .65cqw; width: 36cqw; color: #222; text-align: center; font-size: 1.1cqw; line-height: 3cqw }
 .photo-window img { width: 100%; border-radius: .84cqw }
 
@@ -245,7 +279,8 @@
   .screen .menu svg.battery { width: 4.2cqw; height: 4.2cqw }
   .status { gap: 1.9cqw }
   .screen .menu span:nth-child(n+6), .status .controls { display: none }
-  .files { top: 11cqw; right: 4.05cqw; width: 12cqw }
+  .files { top: 11cqw; right: 4.05cqw; width: 12cqw; transition: opacity .2s }
+  .result .files { opacity: 0 }
   .file { font-size: 2.24cqw; gap: 1cqw; text-shadow: 0 1px 3px #0007 }
   .file img { width: 10cqw }
   .file span { white-space: nowrap }
@@ -255,16 +290,17 @@
   .assistant-logo { width: 12.6cqw; height: 12.6cqw }
   .voice { font-size: 4.5cqw; padding: 2.3cqw 2.4cqw 2.3cqw 4.2cqw; gap: 3cqw }
   .playback { width: 9cqw; height: 9cqw }
-  .playback::after { content: ''; position: absolute; inset: -4px -4px -4px auto; width: max(44px,13cqw); border-radius: 50% }
+  .playback::after { inset: -4px -4px -4px auto; width: max(44px,13cqw); border-radius: 50% }
   .voice .wave { width: 10cqw; height: 6.4cqw; gap: .44cqw }
   .cursor { left: 78%; top: 66% }
   .cursor svg { width: 5cqw }
   .target .cursor { top: 15.3cqw; left: 90% }
   .dock { scale: 1.91; bottom: 2.5cqw }
   .dock .mail, .dock .settings, .dock .music { display: none }
-  .examples { margin-top: 16px; justify-content: center; gap: 2px }
-  .examples button { font-size: clamp(11px,3.25vw,14px); padding: 11px 2.5vw; gap: 4px }
-  .examples button svg { display: none }
+  .examples { margin-top: 10px; justify-content: space-evenly; gap: 0 }
+  .examples button { font-size: clamp(13px,3.75vw,15px); min-width: 44px; padding-block: 14px }
+  .long-name { display: none }
+  .short-name { display: inline }
   .result .assistant { top: 19% }
   .window { scale: 1.87; transform-origin: top left; top: 56% }
 }
