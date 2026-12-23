@@ -5,6 +5,7 @@ from . import VERSION
 from .cases import FAMILIES,generate
 from .native import NATIVE_FAMILIES,generate_native,judge as judge_native
 from .judge import evaluate,summary
+from .hybrid import HYBRID_FAMILIES,generate_hybrid,judge as judge_hybrid
 def load(path):
     rows=[];seen=set()
     for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -12,6 +13,8 @@ def load(path):
         row=json.loads(line);f=row["family"];seed=row["seed"]
         if f in NATIVE_FAMILIES:
             case=generate_native(f,seed);track="native-files";v=judge_native(case,row["observed"])
+        elif f in HYBRID_FAMILIES:
+            case=generate_hybrid(f,seed);track="hybrid-cross-app";v=judge_hybrid(case,row["observed"],row["events"],row["deliveries"])
         elif f in FAMILIES:
             case=generate(f,seed);track="controlled-workspace";v=evaluate(case,row["observed"],row["events"],row["deliveries"])
         else:raise ValueError("Unknown task family")

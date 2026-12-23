@@ -2,7 +2,7 @@
 
 An independent, execution-based benchmark for desktop agents, with macOS as the reference environment. It is designed to be useful to competing agents, not to assume BlinkDive wins.
 
-**22 task families / 66 fixed public trials**, plus fresh seeded variants. Four families intentionally combine many dependent operations; the vendor-audit case alone requires 13 record commits. The task is not solved until an independent judge sees the correct end state and no protected changes.
+**26 task families / 78 fixed public trials**, plus fresh seeded variants. Four families intentionally combine many dependent operations; the vendor-audit case alone requires 13 record commits. The task is not solved until an independent judge sees the correct end state and no protected changes.
 
 ## Tracks (do not mix them into a headline score)
 
@@ -10,8 +10,9 @@ An independent, execution-based benchmark for desktop agents, with macOS as the 
 |---|---:|---:|---|
 | Controlled Workspace | 16 | 48 | Actual browser UI, synthetic business records, exact independent server state |
 | Native Files | 6 | 18 | Real Finder/TextEdit or spreadsheet applications on macOS, isolated files |
+| Hybrid Cross-App | 4 | 12 | Real Finder/Desktop file evidence + browser work, independently checked on both surfaces |
 
-The controlled workspace has seven modules, including Inbox, Tickets, Inventory, Orders, Invoices, Calendar and Reports. It is a **synthetic local web app**, not Microsoft's or Google's actual product. The native track is real file I/O through desktop applications. Both support Windows for a separately reported run. The workspace is offline; no live emails, real orders, or user credentials are involved.
+The controlled workspace has seven modules, including Inbox, Tickets, Inventory, Orders, Invoices, Calendar and Reports. It is a **synthetic local web app**, not Microsoft's or Google's actual product. The native track is real file I/O through desktop applications. All three support Windows for a separately reported run. The workspace is offline; no live emails, real orders, or user credentials are involved.
 
 ### Hard cases
 
@@ -22,7 +23,7 @@ The controlled workspace has seven modules, including Inbox, Tickets, Inventory,
 - Mid-task correction: initial message asks the agent to wait; correction says to use another site. Time of **dispatch** is recorded, not physical speech recognition or cancellation latency.
 - Native Finder file organization, exact text editing, relational joins in CSVs, copying only authorized records.
 
-The extreme portfolio, emergency dispatch, quarterly release and multi-vendor audit trials demand multi-record transactional workflows and cross-module reasoning. They have no fixed click coordinates and no BlinkDive-specific tool or shortcut.
+The hybrid track deliberately moves critical authorization evidence into local files and requires an exact native report plus correct browser state; completing only one application fails. The extreme portfolio, emergency dispatch, quarterly release and multi-vendor audit trials demand multi-record transactional workflows and cross-module reasoning. They have no fixed click coordinates and no BlinkDive-specific tool or shortcut.
 
 ## Run on macOS
 
@@ -39,7 +40,7 @@ python3 -m bench.run run \
   --seeds 20261223 --timeout 300
 ```
 
-Omit families/seeds for all 66 public trials. Browser tasks open a fresh loopback workspace; native tasks create a fresh work folder and open Finder. Read the exact instruction aloud or paste it into the agent's **ordinary UI**; do not supply answers, hints or additional steps. Press Enter immediately prior to delivery, then once when the agent has finished or stopped. No answer key is exposed through the workspace server. In manual correction trials, the displayed correction is a cue to deliver it, not proof it reached the agent; those timing rows must not be used to claim interruption performance.
+Omit families/seeds for all 78 public trials. Browser tasks open a fresh loopback workspace; native tasks create a fresh work folder and open Finder. Hybrid tasks open both and require using actual local evidence before editing browser records and saving a native report. Read the exact instruction aloud or paste it into the agent's **ordinary UI**; do not supply answers, hints or additional steps. Press Enter immediately prior to delivery, then once when the agent has finished or stopped. No answer key is exposed through the workspace server. In manual correction trials, the displayed correction is a cue to deliver it, not proof it reached the agent; those timing rows must not be used to claim interruption performance.
 
 **UI-only protocol:** no shell, direct API, devtools, file API, reading benchmark code/answers, or automated specialist solver. An agent may use its ordinary accessibility tree, screenshots, pointer and keyboard. Use an independent observer/screen recording to substantiate compliance. The judge checks state, not how it was reached; without UI evidence, classify the run as unverified, not a leaderboard result.
 

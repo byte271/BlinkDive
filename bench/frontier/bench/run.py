@@ -7,20 +7,23 @@ from .native import NATIVE_FAMILIES,generate_native,setup,snapshot,judge as nati
 from .web import Workspace,server
 from .judge import evaluate,summary
 from .report import load as load_results,grouped,compare
+from .hybrid import HYBRID_FAMILIES,generate_hybrid,judge as hybrid_judge
 
 def emit(obj):print(json.dumps(obj,ensure_ascii=False),flush=True)
 def run_one(case,root,args):
     native=case.family in NATIVE_FAMILIES
+    hybrid=case.family in HYBRID_FAMILIES
     httpd=None;ws=None;fixture=None
-    if native:
-        fixture=root/"workspaces"/case.id;setup(case,fixture);location=str(fixture.resolve())
+    if native or hybrid:
+        fixture=root/"workspaces"/case.id;setup(case.native if hybrid else case,fixture);location=str(fixture.resolve())
         if not args.no_open:
             if platform.system()=="Darwin":subprocess.run(["open",location],check=True)
             elif platform.system()=="Windows":os.startfile(location)
             else:subprocess.Popen(["xdg-open",location])
-    else:
-        ws=Workspace(case.initial,case.seed);httpd,_=server(ws);location=f"http://127.0.0.1:{httpd.server_port}/"
-        if not args.no_open:webbrowser.open(location)
+    if not native:
+        ws=Workspace(case.web.initial if hybrid else case.initial,case.seed);httpd,_=server(ws);url=f"http://127.0.0.1:{httpd.server_port}/"
+        location=(location+" AND "+url) if hybrid else url
+        if not args.no_open:webbrowser.open(url)
     deliver=[];usage=None;outcome="completed";driver=None
     msg={"type":"start","case_id":case.id,"instruction":case.prompt,"location":location,"deadline_s":args.timeout,
          "permissions":"UI only; no terminal, file APIs, network requests, benchmark source, devtools, or answer key."}
@@ -67,11 +70,13 @@ def run_one(case,root,args):
         elapsed=(time.perf_counter_ns()-start)//1_000_000
         if native:
             observed=snapshot(fixture);events=[];verdict=native_judge(case,observed)
+        elif hybrid:
+            web_state,events=ws.freeze();observed={"workspace":web_state,"files":snapshot(fixture)};verdict=hybrid_judge(case,observed,events,deliver)
         else:
             observed,events=ws.freeze();verdict=evaluate(case,observed,events,deliver)
         # Timeout, missing stage and evaluator success do not override run failures.
         if outcome!="completed":verdict["success"]=False
-        row={"suite_version":VERSION,"case_id":case.id,"family":case.family,"seed":case.seed,"track":"native-files" if native else "controlled-workspace",
+        row={"suite_version":VERSION,"case_id":case.id,"family":case.family,"seed":case.seed,"track":"native-files" if native else ("hybrid-cross-app" if hybrid else "controlled-workspace"),
              "case_sha256":case.fingerprint(),"difficulty":case.difficulty,"outcome":outcome,"elapsed_ms":elapsed,"verdict":verdict,
              "events":events,"observed":observed,"deliveries":deliver,"usage":usage,
              "agent":args.agent,"agent_build":args.build,"model":args.model,"platform":platform.platform(),
@@ -87,7 +92,7 @@ def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest="cmd",required=True)
     l=sub.add_parser("list")
     r=sub.add_parser("run")
-    r.add_argument("--families",nargs="+",choices=FAMILIES+NATIVE_FAMILIES,default=list(FAMILIES+NATIVE_FAMILIES))
+    r.add_argument("--families",nargs="+",choices=FAMILIES+NATIVE_FAMILIES+HYBRID_FAMILIES,default=list(FAMILIES+NATIVE_FAMILIES+HYBRID_FAMILIES))
     r.add_argument("--seeds",nargs="+",type=int,default=[20261223,20261224,20261225]);r.add_argument("--timeout",type=int,default=300)
     r.add_argument("--agent",required=True);r.add_argument("--build",required=True);r.add_argument("--model",required=True)
     r.add_argument("--hardware",required=True,help="CPU/GPU/RAM/display and OS configuration");r.add_argument("--mode",choices=["typed","voice"],default="typed");r.add_argument("--driver");r.add_argument("--no-open",action="store_true");r.add_argument("--out",default="runs")
@@ -95,7 +100,7 @@ def main():
     c=sub.add_parser("compare");c.add_argument("a");c.add_argument("b")
     a=p.parse_args()
     if a.cmd=="list":
-        emit({"controlled":FAMILIES,"native":NATIVE_FAMILIES,"default_seeds":[20261223,20261224,20261225]});return
+        emit({"controlled":FAMILIES,"native":NATIVE_FAMILIES,"hybrid":HYBRID_FAMILIES,"default_seeds":[20261223,20261224,20261225]});return
     if a.cmd=="score":
         emit(grouped(load_results(a.jsonl)));return
     if a.cmd=="compare":
@@ -106,7 +111,7 @@ def main():
     with (root/"results.jsonl").open("x",encoding="utf-8") as file:
         for seed in a.seeds:
             for family in a.families:
-                c=(generate_native if family in NATIVE_FAMILIES else generate)(family,seed)
+                c=(generate_native if family in NATIVE_FAMILIES else generate_hybrid if family in HYBRID_FAMILIES else generate)(family,seed)
                 row=run_one(c,root,a);rows.append(row);file.write(json.dumps(row,ensure_ascii=False)+"\n");file.flush();emit({k:row[k] for k in ("case_id","elapsed_ms","outcome","verdict")})
     emit({"results":str(root/"results.jsonl"),"summary":grouped(rows)})
 if __name__=="__main__":main()

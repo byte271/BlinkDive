@@ -63,3 +63,15 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(compare(a,a)["tracks"]["controlled-workspace"]["a_only"],0)
             row["verdict"]["success"]=False;p.write_text(json.dumps(row)+"\n")
             with self.assertRaises(ValueError):load(p)
+
+class HybridTests(unittest.TestCase):
+    def test_hybrid_requires_both(self):
+        from bench.hybrid import HYBRID_FAMILIES,generate_hybrid,judge as judge_hybrid
+        for seed in SEEDS:
+            for f in HYBRID_FAMILIES:
+                with self.subTest(f=f,seed=seed),tempfile.TemporaryDirectory() as d:
+                    c=generate_hybrid(f,seed);root=Path(d)/"fixture";setup(c.native,root)
+                    self.assertFalse(judge_hybrid(c,{"workspace":c.web.expected,"files":snapshot(root)},[],[])["success"])
+                    for p,text in c.native.expected.items():(root/p).write_bytes(text.encode())
+                    self.assertFalse(judge_hybrid(c,{"workspace":c.web.initial,"files":snapshot(root)},[],[])["success"])
+                    self.assertTrue(judge_hybrid(c,{"workspace":c.web.expected,"files":snapshot(root)},[],[])["success"])
