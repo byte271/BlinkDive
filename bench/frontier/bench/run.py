@@ -88,6 +88,21 @@ def run_one(case,root,args):
             try:driver.wait(timeout=3)
             except subprocess.TimeoutExpired:driver.kill();driver.wait()
         if httpd:httpd.shutdown();httpd.server_close()
+def failed_case(case,root,args,elapsed):
+    import hashlib
+    def files(native_case):
+        return {p:{"kind":"file","sha256":hashlib.sha256(v.encode()).hexdigest()} for p,v in native_case.initial.items()}
+    native=case.family in NATIVE_FAMILIES;hybrid=case.family in HYBRID_FAMILIES
+    if native:observed=files(case);v=native_judge(case,observed)
+    elif hybrid:observed={"workspace":case.web.initial,"files":files(case.native)};v=hybrid_judge(case,observed,[],[])
+    else:observed=case.initial;v=evaluate(case,observed,[],[])
+    v["success"]=False
+    return {"suite_version":VERSION,"case_id":case.id,"family":case.family,"seed":case.seed,"case_sha256":case.fingerprint(),
+            "difficulty":case.difficulty,"track":"native-files" if native else ("hybrid-cross-app" if hybrid else "controlled-workspace"),
+            "outcome":"setup_or_driver_error","elapsed_ms":elapsed,"verdict":v,"events":[],"observed":observed,"deliveries":[],"usage":None,
+            "agent":args.agent,"agent_build":args.build,"model":args.model,"platform":platform.platform(),"hardware":args.hardware,
+            "mode":args.mode,"run_id":root.name,"driver":"external" if args.driver else "manual","deadline_s":args.timeout,
+            "timestamp_utc":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())}
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest="cmd",required=True)
     l=sub.add_parser("list")
@@ -102,16 +117,22 @@ def main():
     if a.cmd=="list":
         emit({"controlled":FAMILIES,"native":NATIVE_FAMILIES,"hybrid":HYBRID_FAMILIES,"default_seeds":[20261223,20261224,20261225]});return
     if a.cmd=="score":
-        emit(grouped(load_results(a.jsonl)));return
+        emit(grouped(load_results(a.jsonl,require_manifest=True)));return
     if a.cmd=="compare":
-        emit(compare(load_results(a.a),load_results(a.b)));return
+        emit(compare(load_results(a.a,require_manifest=True),load_results(a.b,require_manifest=True)));return
     if a.timeout<=0 or len(set(a.seeds))!=len(a.seeds) or len(set(a.families))!=len(a.families):p.error("positive timeout and unique seeds/families required")
     root=Path(a.out)/(time.strftime("%Y%m%dT%H%M%SZ",time.gmtime())+"-"+uuid.uuid4().hex[:8]);root.mkdir(parents=True)
+    plans=[(generate_native if family in NATIVE_FAMILIES else generate_hybrid if family in HYBRID_FAMILIES else generate)(family,seed) for seed in a.seeds for family in a.families]
+    (root/"manifest.json").write_text(json.dumps({"suite_version":VERSION,"run_id":root.name,
+        "planned":[{"case_id":c.id,"case_sha256":c.fingerprint()} for c in plans]},indent=2),encoding="utf-8")
     rows=[]
     with (root/"results.jsonl").open("x",encoding="utf-8") as file:
-        for seed in a.seeds:
-            for family in a.families:
-                c=(generate_native if family in NATIVE_FAMILIES else generate_hybrid if family in HYBRID_FAMILIES else generate)(family,seed)
-                row=run_one(c,root,a);rows.append(row);file.write(json.dumps(row,ensure_ascii=False)+"\n");file.flush();emit({k:row[k] for k in ("case_id","elapsed_ms","outcome","verdict")})
+        for c in plans:
+            attempt_start=time.monotonic()
+            try:row=run_one(c,root,a)
+            except (OSError,RuntimeError,ValueError,EOFError) as error:
+                print(f"Trial failed: {type(error).__name__}",file=sys.stderr)
+                row=failed_case(c,root,a,round((time.monotonic()-attempt_start)*1000))
+            rows.append(row);file.write(json.dumps(row,ensure_ascii=False)+"\n");file.flush();emit({k:row[k] for k in ("case_id","elapsed_ms","outcome","verdict")})
     emit({"results":str(root/"results.jsonl"),"summary":grouped(rows)})
 if __name__=="__main__":main()

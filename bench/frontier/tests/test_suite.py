@@ -75,3 +75,26 @@ class HybridTests(unittest.TestCase):
                     for p,text in c.native.expected.items():(root/p).write_bytes(text.encode())
                     self.assertFalse(judge_hybrid(c,{"workspace":c.web.initial,"files":snapshot(root)},[],[])["success"])
                     self.assertTrue(judge_hybrid(c,{"workspace":c.web.expected,"files":snapshot(root)},[],[])["success"])
+
+class HttpTests(unittest.TestCase):
+    def test_server_protocol(self):
+        import json,urllib.request,urllib.error
+        c=generate("duplicate_identity",20261223);w=Workspace(c.initial,20261223);s,_=server(w)
+        try:
+            url=f"http://127.0.0.1:{s.server_port}"
+            html=urllib.request.urlopen(url).read()
+            self.assertIn(b"Northstar Workspace",html)
+            public=json.load(urllib.request.urlopen(url+"/state"))
+            self.assertEqual(set(public),{"apps","fields","revision"})
+            self.assertEqual(public["apps"],c.initial)
+            with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(url+"/expected")
+            x=next(r for r in c.expected["Tickets"] if r not in c.initial["Tickets"])
+            data=json.dumps({"app":"Tickets","id":x["id"],"fields":{k:v for k,v in x.items() if k!="id"},"revision":public["revision"]}).encode()
+            bad=urllib.request.Request(url+"/edit",data=data,headers={"Origin":"https://not-authorized.example","Content-Type":"application/json"})
+            with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(bad)
+            req=urllib.request.Request(url+"/edit",data=data,headers={"Origin":url,"Content-Type":"application/json"})
+            self.assertEqual(json.load(urllib.request.urlopen(req))["revision"],1)
+            self.assertTrue(evaluate(c,*w.snapshot())["success"])
+            with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(req)
+            w.freeze()
+        finally:s.shutdown();s.server_close()

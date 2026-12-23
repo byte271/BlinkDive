@@ -6,7 +6,7 @@ from .cases import FAMILIES,generate
 from .native import NATIVE_FAMILIES,generate_native,judge as judge_native
 from .judge import evaluate,summary
 from .hybrid import HYBRID_FAMILIES,generate_hybrid,judge as judge_hybrid
-def load(path):
+def load(path,require_manifest=False):
     rows=[];seen=set()
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if not line.strip():continue
@@ -30,6 +30,13 @@ def load(path):
     # A single results file is one run; avoid silently pooling different settings.
     for k in ("agent","agent_build","platform","model","hardware","mode","run_id","deadline_s"):
         if len({r[k] for r in rows})!=1:raise ValueError(f"Mixed {k} in one run")
+    manifest_path=Path(path).with_name("manifest.json")
+    if manifest_path.exists():
+        m=json.loads(manifest_path.read_text(encoding="utf-8"))
+        planned=m["planned"]
+        if m["suite_version"]!=VERSION or m["run_id"]!=rows[0]["run_id"] or planned!=[{"case_id":r["case_id"],"case_sha256":r["case_sha256"]} for r in rows]:
+            raise ValueError("Run is incomplete or does not match its frozen manifest")
+    elif require_manifest:raise ValueError("Missing run manifest; cannot establish complete denominator")
     return rows
 def grouped(rows):
     return {"attempts":len(rows),"tracks":{t:summary([r for r in rows if r["track"]==t]) for t in sorted({r["track"] for r in rows})},
