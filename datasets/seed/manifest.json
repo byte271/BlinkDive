@@ -1,0 +1,25 @@
+{
+  "schema": "blinkdive.seed.v0",
+  "stage": "Hand-authored seed examples for contract review; not a training or evaluation set",
+  "records": 17,
+  "image_records": 11,
+  "text_only_records": 6,
+  "examples": "examples.jsonl",
+  "image_provenance": {
+    "images/": "Screenshots captured by hand from the checked-in Benchmarks HTML fixtures using a browser; distinct fixture states may still share a layout",
+    "../../docs/media/": "Existing BlinkDive project screenshots used as static visual examples, not live app executions"
+  },
+  "conventions": {
+    "input.screenshot": "Path relative to this manifest; null means a text-only task",
+    "input.candidates[].id": "Hand-assigned per-record identifier, not a live Accessibility or UI Automation ID",
+    "input.history": "Information available before the requested next action, never a claim that the output action occurred",
+    "output.kind": "act | ask | reobserve | plan | answer | write",
+    "output.next_evidence": "A future observation to check, not a verified outcome"
+  },
+  "limitations": [
+    "The current BlinkDive decision-model path does not send screenshots; these examples require a future visual adapter.",
+    "No model-specific chat template, image preprocessing, loss mask, or training script has been selected.",
+    "No independent reviewer, execution replay, unseen-application split, or latency benchmark is represented here.",
+    "Do not split records from the same fixture across training and validation; acquire independent real macOS and Windows applications before training."
+  ]
+}
