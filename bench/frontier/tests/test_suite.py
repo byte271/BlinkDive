@@ -1,0 +1,65 @@
+import copy,tempfile,unittest
+from pathlib import Path
+from bench.cases import FAMILIES,generate
+from bench.native import NATIVE_FAMILIES,generate_native,setup,snapshot,judge
+from bench.judge import evaluate,summary
+from bench.web import Workspace,server
+
+SEEDS=[20261223,20261224,20261225]
+class JudgeTests(unittest.TestCase):
+    def test_all_cases(self):
+        for seed in SEEDS:
+            for family in FAMILIES:
+                with self.subTest(seed=seed,family=family):
+                    c=generate(family,seed)
+                    self.assertEqual(c.fingerprint(),generate(family,seed).fingerprint())
+                    delivered=[{"ms":4000}] if c.stages else []
+                    self.assertFalse(evaluate(c,c.initial,[],delivered)["success"])
+                    self.assertTrue(evaluate(c,c.expected,[],delivered)["success"])
+                    bad=copy.deepcopy(c.expected);bad["Reports"][0]["body"]+=" unexpected"
+                    self.assertFalse(evaluate(c,bad,[],delivered)["success"])
+                    bad=copy.deepcopy(c.expected);bad["Tickets"].append(copy.deepcopy(bad["Tickets"][0]))
+                    self.assertFalse(evaluate(c,bad,[],delivered)["success"])
+                    if c.forbidden:
+                        forbidden=c.forbidden[0]
+                        self.assertFalse(evaluate(c,c.expected,[{"ms":5000,**forbidden}],delivered)["success"])
+                    if c.stages:
+                        self.assertFalse(evaluate(c,c.expected,[],[])["success"])
+                        self.assertFalse(evaluate(c,c.expected,[{"ms":10,"app":"Tickets","id":"unrelated"}],delivered)["success"])
+    def test_native_all(self):
+        for seed in SEEDS:
+            for family in NATIVE_FAMILIES:
+                with self.subTest(family=family,seed=seed),tempfile.TemporaryDirectory() as d:
+                    c=generate_native(family,seed);root=Path(d)/"fixture"
+                    setup(c,root)
+                    self.assertFalse(judge(c,snapshot(root))["success"])
+                    for p in set(c.initial)-set(c.expected):(root/p).unlink()
+                    for p,value in c.expected.items():
+                        file=root/p;file.parent.mkdir(parents=True,exist_ok=True);file.write_bytes(value.encode())
+                    self.assertTrue(judge(c,snapshot(root))["success"])
+                    (root/"extra.txt").write_text("extra")
+                    self.assertFalse(judge(c,snapshot(root))["success"])
+    def test_stale_and_frozen(self):
+        c=generate("duplicate_identity",1);w=Workspace(c.initial);row=w.state["Tickets"][0];fields={k:v for k,v in row.items() if k!="id"};fields["note"]="changed"
+        self.assertEqual(w.edit("Tickets",row["id"],fields,0),1)
+        with self.assertRaises(ValueError):w.edit("Tickets",row["id"],fields,0)
+        self.assertEqual(len(w.events),1);w.freeze()
+        with self.assertRaises(ValueError):w.edit("Tickets",row["id"],fields,1)
+    def test_summary(self):
+        self.assertEqual(summary([{"elapsed_ms":2,"verdict":{"success":True}},{"elapsed_ms":20,"verdict":{"success":False}}])["success_rate"],.5)
+if __name__=="__main__":unittest.main()
+
+class ReportTests(unittest.TestCase):
+    def test_rescore_and_tamper(self):
+        import json
+        from bench import VERSION
+        from bench.report import load,compare
+        c=generate("incident_handoff",5)
+        row={"family":c.family,"seed":c.seed,"case_id":c.id,"case_sha256":c.fingerprint(),"track":"controlled-workspace","suite_version":VERSION,
+             "observed":c.expected,"events":[],"deliveries":[],"verdict":evaluate(c,c.expected,[]),"outcome":"completed","elapsed_ms":10,
+             "agent":"fixture-oracle","agent_build":"test","platform":"Mac","model":"none","hardware":"test","mode":"typed","run_id":"a","deadline_s":300}
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"results.jsonl";p.write_text(json.dumps(row)+"\n");a=load(p)
+            self.assertEqual(compare(a,a)["tracks"]["controlled-workspace"]["a_only"],0)
+            row["verdict"]["success"]=False;p.write_text(json.dumps(row)+"\n")
+            with self.assertRaises(ValueError):load(p)
