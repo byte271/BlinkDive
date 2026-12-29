@@ -30,6 +30,15 @@ public sealed class LocalGrammarTests
     public void InvalidLocalSyntaxNeverFallsThroughToModel(string text) =>
         Assert.Throws<InvalidOperationException>(() => Command.Parse(text));
 
+    [Theory]
+    [InlineData("点击确认支付", false)]
+    [InlineData("點擊全部刪除", false)]
+    [InlineData("Click Place order", false)]
+    [InlineData("点击已发送", true)]
+    [InlineData("Click Order history", true)]
+    public void PaymentAndDeletionWaitForReviewWhileOrdinaryClicksRun(string text, bool runs) =>
+        Assert.Equal(runs, Command.Parse(text).CanRunDirectly(confirmBeforeRunning: false, requireInputReview: false));
+
     [Fact]
     public void ChineseCommandsKeepLatinSpacesAndDoNotTreatPrintAsTyping()
     {
