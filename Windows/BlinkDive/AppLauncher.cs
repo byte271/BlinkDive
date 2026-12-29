@@ -351,6 +351,16 @@ internal static class AppLauncher
             .ThenBy(w => w.Minimized).FirstOrDefault();
     }
 
+    // Packaged apps such as Calculator are framed by ApplicationFrameHost, so
+    // their window never reports the app's own process. Accept such a frame by
+    // its exact title, but only when it appeared after the launch: a page, a
+    // document or a frame that was already open is not the launched app.
+    internal static bool IsLaunchedWindow(WindowSummary window, AppResolution app, bool isNew) =>
+        window.Process.Equals(app.ProcessName, StringComparison.OrdinalIgnoreCase) ||
+        app.WindowHints.Any(h => window.Process.Equals(h, StringComparison.OrdinalIgnoreCase)) ||
+        isNew && (app.UseShellExecute || window.Process.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase)) &&
+            app.WindowHints.Any(h => window.Title.Equals(h, StringComparison.OrdinalIgnoreCase));
+
     internal static string[] GetAvailableAppNames()
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -449,10 +459,7 @@ internal static class AppLauncher
             token.ThrowIfCancellationRequested();
             var allNow = FrontWindow.ListWindows();
             var candidates = allNow
-                .Where(w => w.Process.Equals(resolved.ProcessName, StringComparison.OrdinalIgnoreCase) ||
-                            resolved.WindowHints.Any(h => w.Process.Equals(h, StringComparison.OrdinalIgnoreCase)) ||
-                            !knownBefore.Contains(w.Hwnd) && resolved.UseShellExecute &&
-                                resolved.WindowHints.Any(h=>w.Title.Equals(h,StringComparison.OrdinalIgnoreCase)))
+                .Where(w => IsLaunchedWindow(w, resolved, isNew: !knownBefore.Contains(w.Hwnd)))
                 .ToList();
             nint fg = Native.GetForegroundWindow();
             var picked = candidates.FirstOrDefault(w => !knownBefore.Contains(w.Hwnd))
